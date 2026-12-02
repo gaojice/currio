@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>Split fraction price — TradingView sale (static copy)</title>
+<!--
+  Static copy of the price structure on cn.tradingview.com/black-friday/.
+  The integer part and the fraction are separate DOM nodes:
+      <span class="price-number">S$282.<span class="fraction">00</span></span>
+  The annotation must follow the WHOLE price, not be inserted between the
+  integer part and ".00" (which pushed ".00" onto the next line).
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b1016; color: #fff; font: 14px/1.3 Arial, "PingFang SC", sans-serif; }
+  .plans { display: flex; gap: 0; padding: 40px 20px; }
+  .plan { width: 360px; padding: 20px; border-right: 1px solid #25303d; }
+  .plan .name { font-size: 20px; font-weight: 600; }
+  .plan .discount { font-size: 64px; font-weight: 700; color: #fff; }
+  .plan .discount b { font-size: 24px; }
+  .plan .price-line { margin: 8px 0; }
+  /* The price number is inline and must not wrap; the injected annotation used
+     to break this and send ".00" to a second line. */
+  .price-number { font-size: 48px; font-weight: 700; color: #13d5d5; }
+  .price-number .fraction { font-size: 48px; color: #13d5d5; }
+</style>
+</head>
+<body>
+<div class="plans">
+  <div class="plan" id="plan-plus">
+    <div class="name">Plus</div>
+    <div class="discount">−40<b>%</b></div>
+    <div class="price-line"><span class="price-number">S$282.<span class="fraction">00</span></span></div>
+    <div class="period">13个月</div>
+  </div>
+  <div class="plan" id="plan-ultimate">
+    <div class="name">Ultimate</div>
+    <div class="discount">−80<b>%</b></div>
+    <div class="price-line"><span class="price-number">S$738.<span class="fraction">00</span></span></div>
+    <div class="period">13个月</div>
+  </div>
+</div>
+</body>
+</html>

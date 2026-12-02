@@ -445,6 +445,48 @@ test.describe("Sibling symbol + amount + fraction (easyrouter.io)", () => {
 });
 
 // ============================================================
+test.describe("Split fraction placement (TradingView sale)", () => {
+  test("annotation follows the whole price, not the integer part", async ({ page }) => {
+    await page.goto("/split-fraction-price.html");
+    await waitForConversion(page);
+
+    // S$282 ÷ 1.34 × 32.5 = 6,839.55. The annotation must be emitted by
+    // ::after on .price-number (after ".00"), NOT injected between "282" and
+    // ".00" — that broke the number onto two lines.
+    const plus = page.locator("#plan-plus .price-number");
+    await expect(plus).toHaveAttribute("data-currio-converted", "NT$6,839.55");
+    expect(await plus.locator(".currio-converted").count()).toBe(0);
+    // Original text stays intact: S$282.00
+    expect((await plus.textContent()).replace(/\s/g, "")).toBe("S$282.00");
+  });
+
+  test("both sale cards keep .00 glued to the price on one line", async ({ page }) => {
+    await page.goto("/split-fraction-price.html");
+    await waitForConversion(page);
+
+    for (const [id, expected] of [["plan-plus", "NT$6,839.55"], ["plan-ultimate", "NT$17,899.25"]]) {
+      const price = page.locator(`#${id} .price-number`);
+      await expect(price).toHaveAttribute("data-currio-converted", expected);
+
+      const layout = await price.evaluate(el => {
+        const fraction = el.querySelector(".fraction").getBoundingClientRect();
+        const whole = el.getBoundingClientRect();
+        // The fraction must start on the first line and the badge must NOT
+        // wrap onto a second line (which would double the element's height).
+        const lineHeight = parseFloat(getComputedStyle(el).fontSize) * 1.2;
+        return {
+          fractionOnFirstLine: fraction.top < whole.top + whole.height / 2 && Math.abs(fraction.height - whole.height) < 8,
+          singleLine: whole.height < lineHeight * 1.8,
+          height: whole.height, lineHeight,
+        };
+      });
+      expect(layout.fractionOnFirstLine).toBe(true);
+      expect(layout.singleLine).toBe(true);
+    }
+  });
+});
+
+// ============================================================
 test.describe("Ambiguous $ handling", () => {
   test("ambiguous $ gets visual distinction", async ({ page }) => {
     await page.goto("/ambiguous.html");
