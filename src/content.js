@@ -115,20 +115,22 @@
     }
   }
 
+  // A single price never exceeds this; anything larger means stray digits were
+  // glued onto the amount (e.g. "$" + "138" + a sibling counter "1012…").
+  const MAX_PLAUSIBLE_AMOUNT = 1e9;
+
   function collectPriceText(startTextNode) {
-    // Collect contiguous text: the symbol node + immediately following numeric-only nodes
-    const numOnly = /^[\d,.]*$/;
+    // Collect contiguous text: the symbol node + the immediately following
+    // numeric-only sibling. Only ONE numeric run is joined — walking further
+    // would glue unrelated digits (counts, timers, ids) onto the price.
+    const numOnly = /^[\d,.]+$/;
     let text = startTextNode.textContent;
     let sibling = startTextNode.parentElement?.nextSibling;
     while (sibling) {
       const t = (sibling.textContent || "").trim();
       if (!t) { sibling = sibling.nextSibling; continue; } // skip whitespace nodes
-      if (numOnly.test(t)) {
-        text += t;
-        sibling = sibling.nextSibling;
-      } else {
-        break;
-      }
+      if (numOnly.test(t)) text += t;
+      break;
     }
     return text.length > 1 ? text : null; // must have symbol + at least 1 digit
   }
@@ -144,17 +146,17 @@
   function applyElementLevelReplacement(ancestor, replacements) {
     if (replacements.length === 1) {
       const r = replacements[0];
-      // Find the last numeric-only sibling in the price chain
+      // Find the numeric-only sibling that closes the price. Only the FIRST
+      // numeric run counts — must stay in sync with collectPriceText, which
+      // also stops after one run, so ::after lands right after the amount
+      // instead of after an unrelated trailing digit element.
       let target = ancestor;
       let sib = ancestor.nextElementSibling;
       while (sib) {
         const t = sib.textContent.trim();
-        if (t && /^[\d,.]*$/.test(t)) {
-          target = sib;
-          sib = sib.nextElementSibling;
-        } else {
-          break;
-        }
+        if (!t) { sib = sib.nextElementSibling; continue; }
+        if (/^[\d,.]+$/.test(t)) target = sib;
+        break;
       }
 
       // If price extends into text-node siblings (e.g. <i>¥</i>35.09), use parent
@@ -363,6 +365,8 @@
   function convert(amount, sourceCurrency) {
     if (!rates || !rates[sourceCurrency] || !rates[settings.targetCurrency]) return null;
     if (sourceCurrency === settings.targetCurrency) return null;
+    // Implausible amounts mean the source text was mis-parsed, not a real price
+    if (!Number.isFinite(amount) || amount > MAX_PLAUSIBLE_AMOUNT) return null;
     const usdValue = amount / rates[sourceCurrency];
     return Math.round(usdValue * rates[settings.targetCurrency] * 100) / 100;
   }
