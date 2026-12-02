@@ -394,11 +394,11 @@
     if (!parent || parent.textContent.length > 200) return;
 
     // Use data-attribute on parent + CSS ::after (React-proof)
-    // Only valid when the price ends the text: ::after is emitted at the END of
-    // the whole element, so a price followed by more text ("fee $200 per
-    // document") would render the annotation far from its price (issue #4).
-    const childTextNodes = [...parent.childNodes].filter(n => n.nodeType === Node.TEXT_NODE);
-    if (childTextNodes.length === 1 && replacements.length === 1 && endsWithPrice(textNode, replacements[0])) {
+    // Valid when the price is effectively the whole content of the parent:
+    // ::after is emitted at the END of the element, so a price followed by
+    // other text would render far from it (issue #4). A fraction split into
+    // siblings ("S$282" + "." + <span>00</span>) still counts as the price.
+    if (replacements.length === 1 && isWholePrice(parent, textNode, replacements[0])) {
       const r = replacements[0];
       parent.setAttribute("data-currio-converted", CurrioUtils.formatAmount(r.convertedAmount, settings.targetCurrency));
       if (isSourceAmbiguous(r)) {
@@ -439,9 +439,26 @@
     return r.offset + r.length + (m ? m[0].length : 0);
   }
 
-  // True when nothing but whitespace follows the price inside its text node
-  function endsWithPrice(textNode, r) {
-    return /^\s*$/.test(textNode.textContent.slice(priceEnd(textNode.textContent, r)));
+  // True when the parent element contains nothing but this one price (plus
+  // whitespace and an optional split fraction like "." + <span>00</span>).
+  // Only then is ::after safe: it always renders at the END of the element.
+  function isWholePrice(parent, textNode, r) {
+    const rest = textNode.textContent.slice(priceEnd(textNode.textContent, r));
+    if (!/^\s*$/.test(rest) && !/^\s*\.\s*$/.test(rest)) return false;
+
+    // Look at everything after the matched text node inside the same parent.
+    const nodes = [...parent.childNodes];
+    const idx = nodes.indexOf(textNode);
+    let sawDot = /^\s*\.\s*$/.test(rest);
+    let sawFraction = false;
+    for (const n of nodes.slice(idx + 1)) {
+      const t = (n.textContent || "").trim();
+      if (!t) continue;
+      if (t === ".") { if (sawDot) return false; sawDot = true; continue; }
+      if (/^\d+$/.test(t) && sawDot && !sawFraction) { sawFraction = true; continue; }
+      return false; // any other text means the price isn't the whole element
+    }
+    return true;
   }
 
   function isSourceAmbiguous(r) {
