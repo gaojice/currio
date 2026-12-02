@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Sibling symbol + amount + fraction (static copy)</title>
+<!--
+  Static copy of the pricing cards on https://easyrouter.io/ — the symbol,
+  integer part and ".00" are three sibling elements:
+    <span class="amount">$</span><span class="amount">20</span><span class="cents">.00</span>
+  The annotation must sit after the COMPLETE price (after ".00"), not between
+  the amount and the fraction. Also covers a long thousands amount (1,500)
+  where the badge used to wrap onto its own line.
+-->
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #1b1917; color: #efe9dc; font: 16px/1.5 Georgia, serif; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; padding: 40px 20px; }
+  .card { border: 1px solid #3a3632; border-radius: 16px; padding: 28px; min-width: 0; }
+  .card h3 { margin: 0 0 12px; font-size: 24px; }
+  .price { display: flex; align-items: baseline; gap: 6px; margin: 24px 0; }
+  .price .amount { font-size: 56px; line-height: 1; }
+  .price .cents { font-size: 28px; color: #a39b8c; }
+</style>
+</head>
+<body>
+<div class="cards">
+  <div class="card" id="plan-study"><h3>Study</h3>
+    <div class="price"><span class="amount">$</span><span class="amount">20</span><span class="cents">.00</span></div>
+  </div>
+  <div class="card" id="plan-standard"><h3>Standard</h3>
+    <div class="price"><span class="amount">$</span><span class="amount">100</span><span class="cents">.00</span></div>
+  </div>
+  <div class="card" id="plan-pro"><h3>Pro</h3>
+    <div class="price"><span class="amount">$</span><span class="amount">500</span><span class="cents">.00</span></div>
+  </div>
+  <div class="card" id="plan-max"><h3>Max</h3>
+    <div class="price"><span class="amount">$</span><span class="amount">1,500</span><span class="cents">.00</span></div>
+  </div>
+</div>
+</body>
+</html>
