@@ -6,14 +6,18 @@
   color: #6b7280 !important;
   font-size: 0.75em !important;
   font-weight: normal !important;
-  line-height: 1 !important;
+  /* Enough leading so the dashed border clears the glyphs at small sizes
+     (line-height:1 made the top/bottom borders read as a strikethrough) */
+  line-height: 1.5 !important;
+  /* Pages may set text-decoration on ancestors (e.g. a:hover); it propagates
+     through inline boxes, so opt out explicitly. */
+  text-decoration: none !important;
   border: 1px dashed #9ca3af !important;
   border-radius: 3px !important;
   padding: 1px 4px !important;
   margin-left: 3px !important;
   white-space: nowrap !important;
   background: transparent !important;
-  text-decoration: none !important;
 }
 
 [data-currio-ambiguous]::after {
@@ -37,15 +41,20 @@
   z-index: 2147483647;
 }
 
-/* Fallback: span-based annotation (multi-price text nodes) */
+/* Fallback: span-based annotation (multi-price text nodes, or a price that
+   sits mid-sentence so ::after on the block would land in the wrong place) */
 .currio-converted {
   display: inline-block;
   color: #6b7280;
   font-size: 0.75em;
-  line-height: 1.4;
+  font-weight: normal;
+  line-height: 1.5;
+  /* Ancestor links may carry text-decoration (a:hover); it propagates into
+     inline descendants, which made the annotation look struck through. */
+  text-decoration: none !important;
   border: 1px dashed #9ca3af;
   border-radius: 3px;
-  padding: 0 4px;
+  padding: 1px 4px;
   margin-left: 3px;
   white-space: nowrap;
 }
