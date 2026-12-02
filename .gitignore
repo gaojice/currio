@@ -6,3 +6,4 @@ dist/
 test-results/
 e2e/.user-data/
 .wolf
+e2e/.test-profile-*/

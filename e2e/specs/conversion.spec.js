@@ -293,6 +293,45 @@ test.describe("Inline symbol elements", () => {
 });
 
 // ============================================================
+test.describe("Adjacent digit nodes (issue #2)", () => {
+  // Annotated texts: data-attribute value for element-level, textContent for span fallback
+  async function getAnnotated(page) {
+    return page.$$eval("[data-currio-converted], .currio-converted", els =>
+      els.map(el => el.getAttribute("data-currio-converted") || el.textContent)
+    );
+  }
+
+  test("does not glue trailing digit elements onto the price", async ({ page }) => {
+    await page.goto("/adjacent-digits.html");
+    await waitForConversion(page);
+
+    // $138 → TWD at the mocked rate 32.5 = 4485. If the trailing
+    // "101234567890123456" element were glued on, this would be ~1e18.
+    const annotated = await getAnnotated(page);
+    expect(annotated).toContain("NT$4,485");
+    annotated.forEach(t => expect(t.length).toBeLessThan(16));
+  });
+
+  test("annotates each split price independently", async ({ page }) => {
+    await page.goto("/adjacent-digits.html");
+    await waitForConversion(page);
+
+    const annotated = await getAnnotated(page);
+    expect(annotated).toContain("NT$4,485");   // $138
+    expect(annotated).toContain("NT$357.50");  // $11
+  });
+
+  test("still converts <i>$</i>19.99 (text-node digits after inline symbol)", async ({ page }) => {
+    await page.goto("/adjacent-digits.html");
+    await waitForConversion(page);
+
+    const annotated = await getAnnotated(page);
+    // 19.99 × 32.5 = 649.675 → rounds to 649.67 (float 649.67499… rounds down)
+    expect(annotated).toContain("NT$649.67");
+  });
+});
+
+// ============================================================
 test.describe("Ambiguous $ handling", () => {
   test("ambiguous $ gets visual distinction", async ({ page }) => {
     await page.goto("/ambiguous.html");

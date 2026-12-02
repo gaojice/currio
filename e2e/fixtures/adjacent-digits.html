@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><title>Adjacent Digit Nodes — pricing-card style</title></head>
+<body>
+  <h1>Symbol element followed by amount element and unrelated digit elements</h1>
+  <!-- Issue #2: ChatGPT pricing card. "$" and "138" are sibling elements; a
+       trailing digit-only element (counter / timer / id) must NOT be glued on. -->
+  <div class="card" id="pro-card">
+    <span class="price">
+      <span class="sym">$</span><span class="amt">138</span><span class="hidden-count">101234567890123456</span>
+    </span>
+    <span class="per">/月</span>
+  </div>
+  <!-- Two separate prices must each get their own annotation -->
+  <div class="card" id="go-card">
+    <span class="price">
+      <span class="sym">$</span><span class="amt">11</span>
+    </span>
+  </div>
+  <!-- Regression: the original <i>¥</i>35.09 pattern (text-node digits) still works -->
+  <p id="jd-price"><span><i>$</i>19.99</span></p>
+</body>
+</html>
