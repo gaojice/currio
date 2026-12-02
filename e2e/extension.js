@@ -8,7 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const EXT_PATH = path.resolve(__dirname, "..");
 
 export const test = base.extend({
-  context: async ({}, use) => {
+  context: async ({ headless }, use) => {
     // Fresh user data dir for each test to ensure clean extension state
     const userDataDir = path.resolve(__dirname, `.test-profile-${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -21,7 +21,8 @@ export const test = base.extend({
         "--disable-gpu",
       ],
       locale: "en-US",
-      headless: false,
+      channel: headless ? "chromium" : undefined,
+      headless,
     });
 
     // Mock exchange rate API at context level
