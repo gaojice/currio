@@ -377,9 +377,11 @@
     if (!parent || parent.textContent.length > 200) return;
 
     // Use data-attribute on parent + CSS ::after (React-proof)
-    // Only set if the parent contains exactly one price (single text node)
+    // Only valid when the price ends the text: ::after is emitted at the END of
+    // the whole element, so a price followed by more text ("fee $200 per
+    // document") would render the annotation far from its price (issue #4).
     const childTextNodes = [...parent.childNodes].filter(n => n.nodeType === Node.TEXT_NODE);
-    if (childTextNodes.length === 1 && replacements.length === 1) {
+    if (childTextNodes.length === 1 && replacements.length === 1 && endsWithPrice(textNode, replacements[0])) {
       const r = replacements[0];
       parent.setAttribute("data-currio-converted", CurrioUtils.formatAmount(r.convertedAmount, settings.targetCurrency));
       if (isSourceAmbiguous(r)) {
@@ -389,10 +391,11 @@
       return;
     }
 
-    // Fallback: splitText + span for multi-price text nodes
+    // splitText + span: inserts the annotation right after the matched price,
+    // whether the node holds several prices or the price sits mid-sentence.
     const sorted = [...replacements].sort((a, b) => b.offset - a.offset);
     for (const r of sorted) {
-      textNode.splitText(r.offset + r.length);
+      textNode.splitText(priceEnd(textNode.textContent, r));
       const afterNode = textNode.splitText(r.offset);
       if (afterNode.nextElementSibling?.classList?.contains(CONVERTED_CLASS)) continue;
 
@@ -405,6 +408,23 @@
       }
       afterNode.after(span);
     }
+  }
+
+  // A trailing magnitude letter ($100k, $3.3M, $1.5B) belongs to the amount, so
+  // the price ends after it. Splitting "$100" and "k" with an annotation in
+  // between would break the figure apart.
+  const MAGNITUDE_SUFFIX_RE = /^\s*[kKmMbB](?![a-z])/;
+
+  // Offset just past the price, including any magnitude letter
+  function priceEnd(text, r) {
+    const rest = text.slice(r.offset + r.length);
+    const m = rest.match(MAGNITUDE_SUFFIX_RE);
+    return r.offset + r.length + (m ? m[0].length : 0);
+  }
+
+  // True when nothing but whitespace follows the price inside its text node
+  function endsWithPrice(textNode, r) {
+    return /^\s*$/.test(textNode.textContent.slice(priceEnd(textNode.textContent, r)));
   }
 
   function isSourceAmbiguous(r) {

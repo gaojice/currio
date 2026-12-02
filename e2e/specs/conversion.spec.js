@@ -332,6 +332,88 @@ test.describe("Adjacent digit nodes (issue #2)", () => {
 });
 
 // ============================================================
+test.describe("Mid-sentence price placement (issue #4)", () => {
+  // For each container: the annotation (span text, or ::after value) and the
+  // text immediately preceding it in DOM order.
+  async function placements(page, selector) {
+    return page.$$eval(selector, els => els.map(el => {
+      const span = el.querySelector(":scope > .currio-converted");
+      if (span) {
+        let prev = span.previousSibling;
+        while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
+        return { annotation: span.textContent, precededBy: (prev?.textContent || "").trim().slice(-12), via: "span" };
+      }
+      return { annotation: el.getAttribute("data-currio-converted"), precededBy: "END OF " + el.tagName, via: "after" };
+    }));
+  }
+
+  test("annotates right after $200 inside the narrow card <p>, not at the paragraph end", async ({ page }) => {
+    await page.goto("/mid-sentence-price.html");
+    await waitForConversion(page);
+
+    // $200 → TWD at 32.5. Only one price in this container.
+    const [card] = await placements(page, "#card-intl p");
+    expect(card.annotation).toBe("NT$6,500");
+    // splitText isolates the match, so the annotation's immediate predecessor is
+    // exactly "$200" — if ::after were used this would read "END OF P"
+    expect(card.precededBy).toBe("$200");
+    expect(card.via).toBe("span");
+  });
+
+  test("annotates right after $200 inside the wide <li>, not after the trailing clause", async ({ page }) => {
+    await page.goto("/mid-sentence-price.html");
+    await waitForConversion(page);
+
+    const [li] = await placements(page, "#notice-fee");
+    expect(li.annotation).toBe("NT$6,500");
+    expect(li.precededBy).toBe("$200");
+    expect(li.via).toBe("span");
+  });
+
+  test("annotation span is not struck through and does not overflow its card", async ({ page }) => {
+    await page.goto("/mid-sentence-price.html");
+    await waitForConversion(page);
+
+    const span = page.locator("#card-intl p .currio-converted");
+    const style = await span.evaluate(el => {
+      const cs = getComputedStyle(el);
+      return { decoration: cs.textDecorationLine, pDecoration: getComputedStyle(el.parentElement).textDecorationLine };
+    });
+    expect(style.decoration).toBe("none");
+
+    const fits = await span.evaluate(el => {
+      const s = el.getBoundingClientRect(), card = el.closest(".card").getBoundingClientRect();
+      return s.right <= card.right && s.bottom <= card.bottom;
+    });
+    expect(fits).toBe(true);
+  });
+
+  test("keeps a magnitude suffix attached: $100k stays whole when text follows", async ({ page }) => {
+    await page.goto("/suffixed.html");
+    await waitForConversion(page);
+
+    // Each <li> ends with its amount, so ::after is used and "k"/"M" stay glued.
+    // Assert on the raw text: the figure must still read "$100k" / "$3.3M".
+    const body = await page.textContent("body");
+    for (const figure of ["$13M", "$100k", "$1.5B", "$3.3M"]) {
+      expect(body).toContain(figure);
+    }
+
+    // "Raised $100k in total" — price is mid-sentence, so span path is used.
+    // The magnitude letter must stay glued to the number, before the annotation.
+    const li = page.locator("#suffix-then-text");
+    const parts = await li.evaluate(el => {
+      const span = el.querySelector(".currio-converted");
+      let prev = span?.previousSibling;
+      while (prev && prev.nodeType === 3 && !prev.textContent.trim()) prev = prev.previousSibling;
+      return { precededBy: (prev?.textContent || "").trim(), annotation: span?.textContent, text: el.textContent };
+    });
+    expect(parts.precededBy).toBe("$100k");
+    expect(parts.annotation).toBe("NT$3,250");
+  });
+});
+
+// ============================================================
 test.describe("Ambiguous $ handling", () => {
   test("ambiguous $ gets visual distinction", async ({ page }) => {
     await page.goto("/ambiguous.html");
