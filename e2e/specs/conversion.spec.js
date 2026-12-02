@@ -414,6 +414,37 @@ test.describe("Mid-sentence price placement (issue #4)", () => {
 });
 
 // ============================================================
+test.describe("Sibling symbol + amount + fraction (easyrouter.io)", () => {
+  test("annotation anchors on the fraction so it follows the whole price", async ({ page }) => {
+    await page.goto("/sibling-fraction-price.html");
+    await waitForConversion(page);
+
+    for (const [id, amount, expected] of [
+      ["plan-study", "20", "NT$650"], ["plan-standard", "100", "NT$3,250"],
+      ["plan-pro", "500", "NT$16,250"], ["plan-max", "1,500", "NT$48,750"],
+    ]) {
+      const price = page.locator(`#${id} .price`);
+      const cents = price.locator(".cents");
+      // Badge belongs on ".00", i.e. AFTER the complete price
+      await expect(cents).toHaveAttribute("data-currio-converted", expected);
+      expect(await price.locator(".currio-converted").count()).toBe(0);
+      expect((await price.textContent()).replace(/\s/g, "")).toBe(`$${amount}.00`);
+    }
+  });
+
+  test("the long $1,500 price keeps its badge on the same line", async ({ page }) => {
+    await page.goto("/sibling-fraction-price.html");
+    await waitForConversion(page);
+
+    const price = page.locator("#plan-max .price");
+    const height = await price.evaluate(el => el.getBoundingClientRect().height);
+    // 56px amount + baseline-aligned 28px cents is ~67px on one line; wrapping
+    // the badge would push it well past 70px.
+    expect(height).toBeLessThan(70);
+  });
+});
+
+// ============================================================
 test.describe("Ambiguous $ handling", () => {
   test("ambiguous $ gets visual distinction", async ({ page }) => {
     await page.goto("/ambiguous.html");

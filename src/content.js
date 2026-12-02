@@ -122,14 +122,22 @@
   function collectPriceText(startTextNode) {
     // Collect contiguous text: the symbol node + the immediately following
     // numeric-only sibling. Only ONE numeric run is joined — walking further
-    // would glue unrelated digits (counts, timers, ids) onto the price.
-    const numOnly = /^[\d,.]+$/;
+    // would glue unrelated digits (counts, timers, ids) onto the price. An
+    // exception is a ".dd" sibling, which is the fraction of this very price
+    // ("$" + "20" + ".50") and must be included for a correct conversion.
+    // A single well-formed number (with optional thousands separators and a
+    // decimal part), e.g. "19.99" or "1,500" — never an arbitrary digit run.
+    const numOnly = /^[\d,]+(?:\.\d+)?$/;
     let text = startTextNode.textContent;
     let sibling = startTextNode.parentElement?.nextSibling;
     while (sibling) {
       const t = (sibling.textContent || "").trim();
       if (!t) { sibling = sibling.nextSibling; continue; } // skip whitespace nodes
-      if (numOnly.test(t)) text += t;
+      if (numOnly.test(t)) {
+        text += t;
+        const frac = sibling.nextElementSibling?.textContent.trim();
+        if (frac && /^\.\d+$/.test(frac)) text += frac;
+      }
       break;
     }
     return text.length > 1 ? text : null; // must have symbol + at least 1 digit
@@ -155,7 +163,16 @@
       while (sib) {
         const t = sib.textContent.trim();
         if (!t) { sib = sib.nextElementSibling; continue; }
-        if (/^[\d,.]+$/.test(t)) target = sib;
+        // The amount element itself — always part of the price
+        if (/^[\d,]+$/.test(t)) {
+          target = sib;
+          sib = sib.nextElementSibling;
+          // A following ".00" is the fraction of this price, not an unrelated
+          // digit run (issue #2). Anchoring the badge on it keeps the whole
+          // price together and puts the annotation after ".00".
+          const frac = sib?.textContent.trim();
+          if (frac && /^\.\d+$/.test(frac)) target = sib;
+        }
         break;
       }
 

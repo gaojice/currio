@@ -1,11 +1,18 @@
 /* Inline conversion via CSS ::after (React-proof — DOM-less) */
 [data-currio-converted]::after {
   content: " " attr(data-currio-converted) !important;
-  display: inline-block !important;
+  /* Keep the badge in the normal text flow: an inline-block is a separate
+     box that browsers push to the next line when a long price ("$1,500.00")
+     plus badge exceeds the card width (easyrouter.io). Inline text stays
+     with the price on one line. */
+  display: inline !important;
   vertical-align: baseline;
   color: #6b7280 !important;
-  font-size: 0.75em !important;
   font-weight: normal !important;
+  /* Relative size keeps the badge unobtrusive on normal text, but capping it
+     prevents a 48px sale price from producing a 36px badge that wraps onto
+     the next line (TradingView black-friday cards). */
+  font-size: clamp(11px, 0.75em, 14px) !important;
   /* Enough leading so the dashed border clears the glyphs at small sizes
      (line-height:1 made the top/bottom borders read as a strikethrough) */
   line-height: 1.5 !important;
@@ -46,8 +53,8 @@
 .currio-converted {
   display: inline-block;
   color: #6b7280;
-  font-size: 0.75em;
   font-weight: normal;
+  font-size: clamp(11px, 0.75em, 14px);
   line-height: 1.5;
   /* Ancestor links may carry text-decoration (a:hover); it propagates into
      inline descendants, which made the annotation look struck through. */
