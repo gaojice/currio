@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Billing Toggle</title></head>
+<body>
+  <h1>Monthly / yearly pricing toggle</h1>
+  <div class="card">
+    <h4>Starter</h4>
+    <div class="price-line"><span id="plan-price">$497</span><span id="plan-period">/mo</span></div>
+  </div>
+  <div class="card">
+    <h4>Professional</h4>
+    <div class="price-line"><span id="other-price">$997</span><span id="other-period">/mo</span></div>
+  </div>
+  <button id="toggle">Yearly</button>
+  <script>
+    document.getElementById("toggle").addEventListener("click", () => {
+      // React-style in-place text updates on existing spans (characterData).
+      document.getElementById("plan-price").firstChild.textContent = "$4,997";
+      document.getElementById("plan-period").firstChild.textContent = "/yr";
+      document.getElementById("other-price").firstChild.textContent = "$9,997";
+      document.getElementById("other-period").firstChild.textContent = "/yr";
+    });
+  </script>
+</body>
+</html>

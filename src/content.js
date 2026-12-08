@@ -500,9 +500,14 @@
           continue;
         } else if (m.type === "characterData") {
           if (!hasCurrencyCue.test(m.target.textContent)) continue;
-          processedNodes.delete(m.target);
           const parent = m.target.parentElement;
           if (parent && !SKIP_TAGS.has(parent.tagName) && !parent.closest(`.${CONVERTED_CLASS}`)) {
+            // React/SPA price toggles rewrite the text node in place while the
+            // badge emitted by ::after still holds the OLD amount. scanDocument
+            // skips nodes whose parent carries data-currio-converted, so the
+            // cached value would survive forever (schoolpoint.net monthly →
+            // yearly showed $4,997 with the $497 conversion).
+            clearStaleAnnotations(parent);
             if (!seenNodes.has(parent)) {
               seenNodes.add(parent);
               pendingNodes.push(parent);
@@ -588,6 +593,26 @@
         break;
     }
   });
+
+  // Clear cached badges on an element whose text was rewritten in place.
+  // scanDocument skips annotated nodes, so without this the old conversion
+  // survives indefinitely. Target the element and any descendant badges;
+  // nodes outside it keep theirs.
+  function clearStaleAnnotations(el) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = w.nextNode())) processedNodes.delete(n);
+
+    const targets = [];
+    if (el.hasAttribute("data-currio-converted")) targets.push(el);
+    targets.push(...el.querySelectorAll(`[data-currio-converted], .${CONVERTED_CLASS}`));
+    for (const target of targets) {
+      target.removeAttribute("data-currio-converted");
+      target.removeAttribute("data-currio-ambiguous");
+      target.removeAttribute("data-currio-tip");
+      if (target.classList.contains(CONVERTED_CLASS)) target.remove();
+    }
+  }
 
   function clearExisting() {
     // Clear data-attribute annotations

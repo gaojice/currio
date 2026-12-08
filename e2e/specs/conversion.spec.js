@@ -121,6 +121,19 @@ test.describe("Dynamic content", () => {
     const updated = await countConversions(page);
     expect(updated).toBeGreaterThanOrEqual(initial);
   });
+
+  test("refreshes stale badge when a SPA toggles monthly to yearly", async ({ page }) => {
+    await page.goto("/billing-toggle.html");
+    await waitForConversion(page);
+    await expect(page.locator("#plan-price")).toHaveAttribute("data-currio-converted", "NT$16,152.50");
+    await expect(page.locator("#other-price")).toHaveAttribute("data-currio-converted", "NT$32,402.50");
+
+    await page.click("#toggle");
+    // MutationObserver debounces 300ms; give the rescan room to settle.
+    await expect(page.locator("#plan-price")).toHaveAttribute("data-currio-converted", "NT$162,402.50");
+    await expect(page.locator("#other-price")).toHaveAttribute("data-currio-converted", "NT$324,902.50");
+    expect(await countConversions(page)).toBe(2);
+  });
 });
 
 // ============================================================
